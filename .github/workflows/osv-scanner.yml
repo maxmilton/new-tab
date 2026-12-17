@@ -35,7 +35,7 @@ jobs:
       - name: Scan
         id: scan
         env:
-          OSV_IMAGE: ghcr.io/google/osv-scanner-action:v2.7.0@sha256:d54770fe0b09493894e76a02aaed9f51a0513fa57c5186452a755d257b0068a6
+          OSV_IMAGE: ghcr.io/google/osv-scanner-action:v2.8.0@sha256:eced84ac5c5c0556c38812adbeace2dce2d87ac0671b8732cd2b014465dd79f4
         run: |
           out="$RUNNER_TEMP/osv"
           mkdir -p "$out"
