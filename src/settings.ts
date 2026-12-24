@@ -1,5 +1,5 @@
 import { append, clone, collect, h } from "stage1";
-import { reconcile } from "stage1/src/legacy/reconcile/non-keyed.ts";
+import { list } from "stage1/lite";
 import { compile } from "stage1/src/macro.ts" with { type: "macro" };
 import type { SectionOrderItem, SyncStorageData, ThemesData, UserStorageData } from "./types.ts";
 import { DEFAULT_SECTION_ORDER, storage } from "./utils.ts";
@@ -8,45 +8,34 @@ import { DEFAULT_SECTION_ORDER, storage } from "./utils.ts";
 
 // TODO: Show a message when the user has disabled all sections.
 
-interface SettingsState {
-  order: readonly [SectionOrderItem[], SectionOrderItem[]];
-  pushSyncData?: (shouldForceUpdate?: boolean) => Promise<void>;
-}
-
+type SectionOrder = readonly [
+  enabled: readonly SectionOrderItem[],
+  disabled: readonly SectionOrderItem[],
+];
 type ItemIndex = readonly [listIndex: 0 | 1, itemIndex: number];
-
-/** Section drag-and-drop helper functions */
-interface SectionScope {
-  readonly indexOf: (list: 0 | 1, item: SectionOrderItem) => number;
-  readonly moveItem: (from: ItemIndex, to: ItemIndex) => void;
-}
 
 const DRAG_TYPE = "text/plain";
 const DEFAULT_THEME = "auto";
+
+const { local: localStore, sync: syncStore } = chrome.storage;
 
 // oxlint-disable-next-line unicorn/prefer-top-level-await
 const themesData = fetch("themes.json").then((response) => response.json() as Promise<ThemesData>);
 
 const hasStorageSync = async (): Promise<boolean> => {
   try {
-    await chrome.storage.sync.set({ _: 1 });
-    await chrome.storage.sync.remove("_");
+    await syncStore.set({ _: 1 });
+    await syncStore.remove("_");
     return !chrome.runtime.lastError;
   } catch {
     return false;
   }
 };
 
-type SectionComponent = HTMLLIElement;
-
-interface SectionRefs {
-  name: Text;
-}
-
-const searchOnlyView = h('<small class="so muted">(search only)</small>');
+const searchOnlyView = h(compile(/*html*/ '<small class="so muted">(search only)</small>').html);
 
 // https://tabler-icons.io/i/grip-vertical
-const sectionMeta = compile<SectionRefs>(/*html*/ `
+const sectionMeta = compile(/*html*/ `
   <li class=item draggable=true>
     <svg viewBox="0 0 24 24" class=icon>
       <circle cx=9 cy=5 r=1 />
@@ -56,77 +45,114 @@ const sectionMeta = compile<SectionRefs>(/*html*/ `
       <circle cx=15 cy=12 r=1 />
       <circle cx=15 cy=19 r=1 />
     </svg>
-    @name
   </li>
 `);
-const sectionView = h<SectionComponent>(sectionMeta.html);
+const sectionView = h(sectionMeta.html);
 
-const SectionItem = (
-  item: SectionOrderItem,
-  list: 0 | 1,
-  scope: SectionScope,
-): SectionComponent => {
-  const root = clone(sectionView);
-  const refs = collect(root, sectionMeta.p);
-
-  refs[sectionMeta.ref.name].data = item;
-
-  if (item === DEFAULT_SECTION_ORDER[1] || item === DEFAULT_SECTION_ORDER[2]) {
-    append(clone(searchOnlyView), root);
-  }
-
-  root.ondragstart = (event) => {
-    // oxlint-disable-next-line typescript/no-non-null-assertion
-    event.dataTransfer!.setData(DRAG_TYPE, JSON.stringify([list, scope.indexOf(list, item)]));
-    root.classList.add("dragging");
-  };
-
-  root.ondragend = () => {
-    root.classList.remove("dragging");
-  };
-
-  root.ondragenter = () => {
-    root.classList.add("over");
-  };
-
-  root.ondragleave = () => {
-    root.classList.remove("over");
-  };
-
-  root.ondrop = (event) => {
-    event.preventDefault();
-
-    root.classList.remove("over");
-
-    // oxlint-disable-next-line typescript/no-non-null-assertion
-    const from = JSON.parse(event.dataTransfer!.getData(DRAG_TYPE)) as ItemIndex;
-    scope.moveItem(from, [list, scope.indexOf(list, item)]);
-  };
-
-  return root;
-};
-
-interface Refs {
-  // feedback: Text;
-  theme: HTMLSelectElement;
-  bookmarks: HTMLInputElement;
-  se: HTMLUListElement;
-  sd: HTMLUListElement;
-  reset: HTMLButtonElement;
-
-  feedback2: Text;
-  sync: HTMLInputElement;
-  pull: HTMLButtonElement;
-  push: HTMLButtonElement;
-  clear: HTMLButtonElement;
+interface SectionRow {
+  readonly name: SectionOrderItem;
 }
 
-const meta = compile<Refs>(/*html*/ `
-  <div>
-    <!--
-    <div>@feedback</div>
-    -->
+const sectionRow = (name: SectionOrderItem): SectionRow => ({ name });
 
+const bindSectionLists = (
+  enabled: HTMLUListElement,
+  disabled: HTMLUListElement,
+  onMove: (order: SectionOrder) => void,
+) => {
+  let currentOrder: SectionOrder;
+  let dragged: ItemIndex | undefined;
+  let marker: Element | undefined;
+
+  const clearMarker = () => {
+    marker?.classList.remove("over", "after");
+    marker = undefined;
+  };
+
+  const endDrag = () => {
+    dragged = undefined;
+    clearMarker();
+  };
+
+  const sectionList = (parent: HTMLUListElement, listIndex: 0 | 1) => {
+    // Each row midpoint separates the insertion slots before and after it.
+    const insertionIndex = (y: number) => {
+      const rows = parent.children;
+      for (let i = 0; i < rows.length; ++i) {
+        const rect = rows[i].getBoundingClientRect();
+        if (y < rect.top + rect.height / 2) return i;
+      }
+      return rows.length;
+    };
+
+    parent.ondragover = (event) => {
+      if (!dragged) return;
+      event.preventDefault();
+      // oxlint-disable-next-line typescript/no-non-null-assertion
+      event.dataTransfer!.dropEffect = "move";
+      const before = parent.children[insertionIndex(event.clientY)] as Element | undefined;
+      const next = before ?? parent.lastElementChild;
+      clearMarker();
+      if (next) {
+        marker = next;
+        next.classList.add(before ? "over" : "after");
+      }
+    };
+    parent.ondragleave = (event) => {
+      if (!parent.contains(event.relatedTarget as Node | null)) clearMarker();
+    };
+    parent.ondrop = (event) => {
+      if (!dragged) return;
+      event.preventDefault();
+      const [fromList, fromIndex] = dragged;
+      let toIndex = insertionIndex(event.clientY);
+      endDrag();
+      if (fromList === listIndex) {
+        // oxlint-disable-next-line no-plusplus
+        if (fromIndex < toIndex) --toIndex;
+        if (fromIndex === toIndex) return;
+      }
+      const order = [[...currentOrder[0]], [...currentOrder[1]]] satisfies SectionOrder;
+      const [item] = order[fromList].splice(fromIndex, 1);
+      order[listIndex].splice(toIndex, 0, item);
+      onMove(order);
+    };
+
+    return list(parent, "name", ({ name: item }: SectionRow) => {
+      const root = clone(sectionView);
+      root.append(item);
+
+      if (item === DEFAULT_SECTION_ORDER[1] || item === DEFAULT_SECTION_ORDER[2]) {
+        append(clone(searchOnlyView), root);
+      }
+
+      root.ondragstart = (event) => {
+        // oxlint-disable-next-line typescript/no-non-null-assertion
+        event.dataTransfer!.setData(DRAG_TYPE, item);
+        dragged = [listIndex, currentOrder[listIndex].indexOf(item)];
+        root.classList.add("dragging");
+      };
+
+      root.ondragend = () => {
+        root.classList.remove("dragging");
+        endDrag();
+      };
+
+      return root;
+    });
+  };
+  const renderEnabled = sectionList(enabled, 0);
+  const renderDisabled = sectionList(disabled, 1);
+
+  return (order: SectionOrder) => {
+    renderEnabled(order[0].map(sectionRow));
+    renderDisabled(order[1].map(sectionRow));
+    currentOrder = order;
+  };
+};
+
+const meta = compile(/*html*/ `
+  <div>
     <div class=row>
       <label>Theme</label>
       <select @theme>
@@ -156,11 +182,11 @@ const meta = compile<Refs>(/*html*/ `
       <label>Sections</label>
       <fieldset>
         <legend>DISPLAY (in order)</legend>
-        <ul @se class=item-list></ul>
+        <ul @enabled class=item-list></ul>
       </fieldset>
       <fieldset>
         <legend>DISABLED</legend>
-        <ul @sd class=item-list></ul>
+        <ul @disabled class=item-list></ul>
       </fieldset>
     </div>
 
@@ -176,7 +202,7 @@ const meta = compile<Refs>(/*html*/ `
     <h3>Sync Settings</h3>
 
     <div class=row>
-      @feedback2
+      @syncstatus
     </div>
 
     <div class=row>
@@ -193,127 +219,82 @@ const meta = compile<Refs>(/*html*/ `
     </div>
   </div>
 `);
-const view = h<HTMLDivElement>(meta.html);
 
 const Settings = () => {
-  const root = view;
-  const refs = collect(root, meta.p);
-  // const feedback = refs[meta.ref.feedback];
-  const theme = refs[meta.ref.theme];
-  const bookmarks = refs[meta.ref.bookmarks];
-  const se = refs[meta.ref.se];
-  const sd = refs[meta.ref.sd];
-  const reset = refs[meta.ref.reset];
-  const feedback2 = refs[meta.ref.feedback2];
-  const sync = refs[meta.ref.sync];
-  const pull = refs[meta.ref.pull];
-  const push = refs[meta.ref.push];
-  const clear = refs[meta.ref.clear];
+  const root = h(meta.html);
+  const {
+    [meta.ref.theme]: theme,
+    [meta.ref.bookmarks]: bookmarks,
+    [meta.ref.enabled]: enabled,
+    [meta.ref.disabled]: disabled,
+    [meta.ref.reset]: reset,
+    [meta.ref.syncstatus]: syncStatus,
+    [meta.ref.sync]: sync,
+    [meta.ref.pull]: pull,
+    [meta.ref.push]: push,
+    [meta.ref.clear]: clear,
+  } = collect(root, meta.p);
 
-  const state: SettingsState = {
-    order: [[], []],
-  };
-
-  const scope = {
-    indexOf(list: 0 | 1, item: SectionOrderItem): number {
-      return state.order[list].indexOf(item);
-    },
-    moveItem(from: ItemIndex, to: ItemIndex) {
-      const reordered: SettingsState["order"] = [[...state.order[0]], [...state.order[1]]];
-
-      // remove from previous location
-      const [item] = reordered[from[0]].splice(from[1], 1);
-
-      // add to new location
-      reordered[to[0]].splice(to[1], 0, item);
-
-      // oxlint-disable-next-line no-use-before-define
-      updateOrder(reordered);
-    },
-  };
-
+  let pushSyncData: ((force?: boolean) => Promise<void>) | undefined;
   const updateTheme = async (themeName: string) => {
     theme.value = themeName;
 
-    await chrome.storage.local.set({
+    await localStore.set({
       n: themeName,
       t: (await themesData)[themeName],
     });
 
     if (themeName === DEFAULT_THEME) {
-      await chrome.storage.local.remove("n");
+      await localStore.remove("n");
     }
 
-    void state.pushSyncData?.();
+    void pushSyncData?.();
   };
 
-  const updateOrder = (order: SettingsState["order"], shouldSkipSave?: boolean) => {
-    reconcile(se, state.order[0], order[0], (item) => SectionItem(item, 0, scope));
-    reconcile(sd, state.order[1], order[1], (item) => SectionItem(item, 1, scope));
-    state.order = order;
-
-    if (!shouldSkipSave) {
-      // When section order is same as default, we don't need to store it
-      if (String(order[0]) === String(DEFAULT_SECTION_ORDER)) {
-        void chrome.storage.local.remove("o");
-      } else {
-        void chrome.storage.local.set({ o: order[0] });
-      }
-
-      void state.pushSyncData?.();
+  const saveOrder = (order: SectionOrder) => {
+    // oxlint-disable-next-line no-use-before-define
+    renderOrder(order);
+    // When section order is same as default, we don't need to store it
+    if (String(order[0]) === String(DEFAULT_SECTION_ORDER)) {
+      void localStore.remove("o");
+    } else {
+      void localStore.set({ o: order[0] });
     }
+
+    void pushSyncData?.();
   };
 
-  const handleDrop = (list: 0 | 1) => (event: DragEvent) => {
-    event.preventDefault();
-
-    if (state.order[list].length > 0) return;
-
-    // oxlint-disable-next-line typescript/no-non-null-assertion
-    const from = JSON.parse(event.dataTransfer!.getData(DRAG_TYPE)) as ItemIndex;
-
-    scope.moveItem(from, [list, 0]);
-
-    // Remove class in case the `dragleave` event didn't fire
-    (event.target as SectionComponent).classList.remove("over");
-  };
-
+  const renderOrder = bindSectionLists(enabled, disabled, saveOrder);
   theme.onchange = () => updateTheme(theme.value);
 
   bookmarks.onchange = async () => {
     // oxlint-disable-next-line unicorn/prefer-ternary
     if (bookmarks.checked) {
       // When value is same as default, we don't need to store it
-      await chrome.storage.local.remove("b");
+      await localStore.remove("b");
     } else {
-      await chrome.storage.local.set({ b: true });
+      await localStore.set({ b: true });
     }
 
-    void state.pushSyncData?.();
+    void pushSyncData?.();
   };
-
-  // oxlint-disable-next-line no-multi-assign
-  se.ondragover = sd.ondragover = (event) => {
-    event.preventDefault();
-    // oxlint-disable-next-line typescript/no-non-null-assertion
-    event.dataTransfer!.dropEffect = "move";
-  };
-  se.ondrop = handleDrop(0);
-  sd.ondrop = handleDrop(1);
 
   reset.onclick = () => {
     void updateTheme(DEFAULT_THEME);
-    updateOrder([[...DEFAULT_SECTION_ORDER], []]);
+    saveOrder([DEFAULT_SECTION_ORDER, []]);
   };
 
-  // Populate UI using user settings data from storage (chrome.storage.local)
-  const themeName = storage.n ?? DEFAULT_THEME;
-  const orderEnabled = storage.o ?? [...DEFAULT_SECTION_ORDER];
-  const orderDisabled = DEFAULT_SECTION_ORDER.filter((item) => !orderEnabled.includes(item));
+  const renderSettings = ({ n, b, o }: Readonly<UserStorageData>) => {
+    const enabledOrder: readonly SectionOrderItem[] = o ?? DEFAULT_SECTION_ORDER;
+    theme.value = n ?? DEFAULT_THEME;
+    bookmarks.checked = !b;
+    renderOrder([
+      enabledOrder,
+      DEFAULT_SECTION_ORDER.filter((item) => !enabledOrder.includes(item)),
+    ]);
+  };
 
-  theme.value = themeName;
-  bookmarks.checked = !storage.b;
-  updateOrder([orderEnabled, orderDisabled], true);
+  renderSettings(storage);
 
   /* ********************************** */
   // Experimental sync settings feature //
@@ -321,69 +302,71 @@ const Settings = () => {
 
   sync.checked = Boolean(storage.s);
 
-  const updateSync = (syncData: Readonly<SyncStorageData>) => {
-    if (syncData.ts) {
-      feedback2.data = `Sync data found (last updated: ${new Date(syncData.ts).toLocaleString()})`;
-      pull.disabled = false;
-      clear.disabled = false;
-    } else {
-      feedback2.data = "No sync data found";
-      pull.disabled = true;
-      clear.disabled = true;
-    }
+  const updateSync = ({ ts, data }: Readonly<SyncStorageData>) => {
+    syncStatus.data = ts
+      ? `Sync data found (last updated: ${new Date(ts).toLocaleString()})`
+      : "No sync data found";
 
+    // oxlint-disable-next-line no-multi-assign
+    pull.disabled = clear.disabled = !ts;
     push.disabled = false;
     sync.disabled = false;
 
-    sync.onchange = () => {
+    const pullNow = async () => {
+      if (!data) return;
+
+      const values: Record<string, unknown> = { t: (await themesData)[data.n ?? DEFAULT_THEME] };
+      const missing: string[] = [];
+      for (const key of ["n", "b", "o"] as const) {
+        if (data[key] === undefined) missing.push(key);
+        else values[key] = data[key];
+      }
+
+      await localStore.set(values);
+      if (missing.length) await localStore.remove(missing);
+      renderSettings(data);
+    };
+
+    pull.onclick = pullNow;
+
+    sync.onchange = async () => {
       if (sync.checked) {
-        void chrome.storage.sync.set({
-          s: true,
-        });
-        // @ts-expect-error - doesn't need event argument
-        pull.onclick?.();
+        await localStore.set({ s: true });
+        await pullNow();
       } else {
-        void chrome.storage.sync.remove("s");
+        await localStore.remove("s");
       }
     };
 
-    pull.onclick = () => {
-      if (syncData.data) {
-        void chrome.storage.sync.set(syncData.data);
-        void updateTheme(syncData.data.n ?? DEFAULT_THEME);
-        updateOrder([syncData.data.o ?? [...DEFAULT_SECTION_ORDER], []], true);
-      }
-    };
-
-    state.pushSyncData = async (shouldForceUpdate?: boolean) => {
-      const { t: _t, s, ...rest } = await chrome.storage.local.get<UserStorageData>();
+    pushSyncData = async (shouldForceUpdate?: boolean) => {
+      const { t: _t, s, ...rest } = await localStore.get<UserStorageData>();
 
       if (shouldForceUpdate || s) {
         const newSyncData: SyncStorageData = {
           data: rest,
           ts: Date.now(),
         };
-        void chrome.storage.sync.set(newSyncData);
+        void syncStore.set(newSyncData);
         updateSync(newSyncData);
       }
     };
 
     // oxlint-disable-next-line typescript/no-non-null-assertion
-    push.onclick = () => state.pushSyncData!(true);
+    push.onclick = () => pushSyncData!(true);
 
     clear.onclick = () => {
-      void chrome.storage.sync.clear();
+      void syncStore.clear();
       updateSync({});
     };
   };
 
   void hasStorageSync().then((canSync) => {
     if (canSync) {
-      chrome.storage.sync.get<SyncStorageData>(updateSync);
+      syncStore.get<SyncStorageData>(updateSync);
       // TODO: Listen for sync data changes?
-      // chrome.storage.sync.onChanged.addListener((changes) => {});
+      // syncStore.onChanged.addListener((changes) => {});
     } else {
-      feedback2.data = "Not signed in or sync not supported";
+      syncStatus.data = "Not signed in or sync not supported";
     }
   });
 

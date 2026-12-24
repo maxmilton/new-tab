@@ -21,7 +21,7 @@ describe("dist files", () => {
     ["newtab.js", "text/javascript;charset=utf-8", 3500, 5000],
     ["settings.css", "text/css;charset=utf-8", 1000, 1500],
     ["settings.html", "text/html;charset=utf-8", 150, 200],
-    ["settings.js", "text/javascript;charset=utf-8", 6000, 8000],
+    ["settings.js", "text/javascript;charset=utf-8", 4000, 6000],
     ["sw.js", "text/javascript;charset=utf-8", 400, 800],
     ["themes.json", "application/json;charset=utf-8"],
   ];

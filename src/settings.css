@@ -105,19 +105,22 @@ select {
   }
 }
 
-.over {
-  margin-top: 18px;
+.over::before,
+.after::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+  content: "";
+  border-top: 4px solid #b255ff;
+}
 
-  &::before {
-    position: absolute;
-    top: -14px;
-    left: 0;
-    display: block;
-    width: 100%;
-    padding-bottom: 8px;
-    content: "";
-    border-top: 6px solid #b255ff;
-  }
+.over::before {
+  top: -3px;
+}
+
+.after::after {
+  bottom: -3px;
 }
 
 /* "search only" */
