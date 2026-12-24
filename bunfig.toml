@@ -27,8 +27,9 @@ hoistPattern = [ # no surprise phantom dependencies
 ]
 
 [test]
+environment = "happy-dom"
 preload = ["./test/setup.ts"]
-root = "./test/unit"
+pathIgnorePatterns = ["test/e2e/**", "**/*.bak/**"]
 
 [fmt]
 editorconfig = false

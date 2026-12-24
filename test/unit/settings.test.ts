@@ -1,24 +1,22 @@
-import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { compile, DECLARATION, lookup, walk } from "@maxmilton/test-utils/css";
 import { performanceSpy } from "@maxmilton/test-utils/spy";
-import { reset } from "../setup.ts";
+import themes from "../../dist/themes.json" with { type: "json" };
+import { consoleSpy, reset } from "../setup.ts";
 
 // Completely reset DOM and global state between tests
 afterEach(reset);
 
 const MODULE_PATH = Bun.resolveSync("./dist/settings.js", ".");
-const themes = Bun.file("dist/themes.json");
 
 async function load() {
-  const fetchMock = mock((input: RequestInfo | URL) => {
+  const fetchMock = spyOn(global, "fetch").mockImplementation(((input: RequestInfo | URL) => {
     if (input === "themes.json") {
-      return Promise.resolve(new Response(themes));
+      return Promise.resolve(Response.json(themes));
     }
     // oxlint-disable-next-line typescript/no-base-to-string typescript/restrict-template-expressions
     throw new Error(`Unexpected fetch call: ${input}`);
-  });
-  // @ts-expect-error - monkey patch fetch for testing
-  global.fetch = window.fetch = fetchMock; // oxlint-disable-line no-multi-assign
+  }) as typeof fetch);
 
   // Cache-bust the dynamic import so each test gets a fresh module instance.
   await import(`${MODULE_PATH}?bust=${Bun.nanoseconds()}`);
@@ -37,9 +35,11 @@ describe.serial("settings app", () => {
   });
 
   test("does not call any console methods", async () => {
-    expect.assertions(1);
+    expect.assertions(2);
+    const check = consoleSpy();
     await load();
-    expect(happyDOM.virtualConsolePrinter.read()).toBeArrayOfSize(0);
+    check();
+    expect(happyDOM.virtualConsolePrinter.read()).toBeArrayOfSize(0); // errors reported by happy-dom
   });
 
   test("does not call any performance methods", async () => {

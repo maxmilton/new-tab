@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, onTestFinished, test } from "bun:test";
 import { browserslistToTargets } from "lightningcss";
 import dist from "../../dist/manifest.json" with { type: "json" };

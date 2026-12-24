@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
-import { target } from "happy-dom/lib/PropertySymbol.js";
 import { ONCLICK } from "stage1/fast";
 import { chromeTabs, DEFAULT_SECTION_ORDER, handleClick } from "#/utils.ts";
 
@@ -63,8 +62,7 @@ describe.serial("handleClick", () => {
   test("returns undefined for a non-link target", () => {
     expect.assertions(1);
     const event = new window.MouseEvent("click");
-    // @ts-expect-error - happy-dom internal target property
-    event[target] = {};
+    Object.defineProperty(event, "target", { value: {} });
     expect(handleClick(event)).toBeUndefined();
   });
 
@@ -72,8 +70,7 @@ describe.serial("handleClick", () => {
     expect.assertions(2);
     const event = new window.MouseEvent("click");
     const handler = mock(() => {});
-    // @ts-expect-error - happy-dom internal target property
-    event[target] = { [ONCLICK]: handler };
+    Object.defineProperty(event, "target", { value: { [ONCLICK]: handler } });
     handleClick(event);
     expect(handler).toHaveBeenCalledTimes(1);
     expect(handler).toHaveBeenCalledWith(event);
@@ -87,8 +84,7 @@ describe.serial("handleClick", () => {
     const parent = document.createElement("a");
     parent[ONCLICK] = handler;
     parent.appendChild(child);
-    // @ts-expect-error - happy-dom internal target property
-    event[target] = child;
+    Object.defineProperty(event, "target", { value: child });
     handleClick(event);
     expect(handler).toHaveBeenCalledTimes(1);
     expect(handler).toHaveBeenCalledWith(event);
@@ -107,8 +103,7 @@ describe.serial("handleClick", () => {
     // parent2 > parent1 > child
     parent2.appendChild(parent1);
     parent1.appendChild(child);
-    // @ts-expect-error - happy-dom internal target property
-    event[target] = child;
+    Object.defineProperty(event, "target", { value: child });
     handleClick(event);
     expect(handler1).toHaveBeenCalledTimes(1);
     expect(handler1).toHaveBeenCalledWith(event);
@@ -121,8 +116,7 @@ describe.serial("handleClick", () => {
   // test('default prevented on event when url does not start with "h"', () => {
   //   expect.assertions(2);
   //   const event = new window.MouseEvent("click");
-  //   // @ts-expect-error - happy-dom internal target property
-  //   event[target] = { href: "chrome://about" };
+  //   Object.defineProperty(event, "target", { value: { href: "chrome://about" } });
   //   expect(event.defaultPrevented).toBeFalse();
   //   handleClick(event);
   //   expect(event.defaultPrevented).toBeTrue();
@@ -131,8 +125,7 @@ describe.serial("handleClick", () => {
   test('default not prevented on event when url starts with "h"', () => {
     expect.assertions(2);
     const event = new window.MouseEvent("click");
-    // @ts-expect-error - happy-dom internal target property
-    event[target] = { href: "https://example.com" };
+    Object.defineProperty(event, "target", { value: { href: "https://example.com" } });
     expect(event.defaultPrevented).toBeFalse();
     handleClick(event);
     expect(event.defaultPrevented).toBeFalse();
@@ -142,8 +135,7 @@ describe.serial("handleClick", () => {
   test('handler returns false when url does not start with "h"', () => {
     expect.assertions(1);
     const event = new window.MouseEvent("click");
-    // @ts-expect-error - happy-dom internal target property
-    event[target] = { href: "chrome://about" };
+    Object.defineProperty(event, "target", { value: { href: "chrome://about" } });
     const result = handleClick(event);
     expect(result).toBeFalse();
   });
@@ -151,8 +143,7 @@ describe.serial("handleClick", () => {
   test('handler does not return false when url starts with "h"', () => {
     expect.assertions(2);
     const event = new window.MouseEvent("click");
-    // @ts-expect-error - happy-dom internal target property
-    event[target] = { href: "https://example.com" };
+    Object.defineProperty(event, "target", { value: { href: "https://example.com" } });
     const result = handleClick(event);
     expect(result).not.toBeFalse();
     expect(result).toBeUndefined();
@@ -163,8 +154,7 @@ describe.serial("handleClick", () => {
     using tabsCreateSpy = spyOn(chromeTabs, "create");
     using tabsUpdateSpy = spyOn(chromeTabs, "update");
     const event = new window.MouseEvent("click", { ctrlKey: true });
-    // @ts-expect-error - happy-dom internal target property
-    event[target] = { href: "chrome://about" };
+    Object.defineProperty(event, "target", { value: { href: "chrome://about" } });
     handleClick(event);
     expect(tabsCreateSpy).toHaveBeenCalledTimes(1);
     expect(tabsCreateSpy).toHaveBeenCalledWith({ url: "chrome://about" });
@@ -176,8 +166,7 @@ describe.serial("handleClick", () => {
     using tabsCreateSpy = spyOn(chromeTabs, "create");
     using tabsUpdateSpy = spyOn(chromeTabs, "update");
     const event = new window.MouseEvent("click");
-    // @ts-expect-error - happy-dom internal target property
-    event[target] = { href: "chrome://about", target: null };
+    Object.defineProperty(event, "target", { value: { href: "chrome://about", target: null } });
     handleClick(event);
     expect(tabsCreateSpy).toHaveBeenCalledTimes(0);
     expect(tabsUpdateSpy).toHaveBeenCalledTimes(1);
@@ -189,8 +178,7 @@ describe.serial("handleClick", () => {
     using tabsCreateSpy = spyOn(chromeTabs, "create");
     using tabsUpdateSpy = spyOn(chromeTabs, "update");
     const event = new window.MouseEvent("click", { ctrlKey: false });
-    // @ts-expect-error - happy-dom internal target property
-    event[target] = { href: "chrome://about" };
+    Object.defineProperty(event, "target", { value: { href: "chrome://about" } });
     handleClick(event);
     expect(tabsCreateSpy).toHaveBeenCalledTimes(0);
     expect(tabsUpdateSpy).toHaveBeenCalledTimes(1);
@@ -201,8 +189,7 @@ describe.serial("handleClick", () => {
     expect.assertions(2);
     using focusSpy = spyOn(global.s, "focus");
     const event = new window.MouseEvent("click");
-    // @ts-expect-error - happy-dom internal target property
-    event[target] = {};
+    Object.defineProperty(event, "target", { value: {} });
     handleClick(event);
     expect(focusSpy).toHaveBeenCalledTimes(1);
     expect(document.activeElement).toBe(global.s as Element);

@@ -3,7 +3,7 @@ import { compile, DECLARATION, lookup, walk } from "@maxmilton/test-utils/css";
 import { performanceSpy } from "@maxmilton/test-utils/spy";
 import type { UserStorageData } from "#/types.ts";
 import { DEFAULT_SECTION_ORDER } from "#/utils.ts";
-import { reset } from "../setup.ts";
+import { consoleSpy, reset } from "../setup.ts";
 
 // Completely reset DOM and global state between tests
 afterEach(reset);
@@ -55,9 +55,11 @@ describe.serial("newtab app", () => {
   });
 
   test("does not call any console methods", async () => {
-    expect.assertions(1);
+    expect.assertions(2);
+    const check = consoleSpy();
     await load();
-    expect(happyDOM.virtualConsolePrinter.read()).toBeArrayOfSize(0);
+    check();
+    expect(happyDOM.virtualConsolePrinter.read()).toBeArrayOfSize(0); // errors reported by happy-dom
   });
 
   test("does not call any performance methods", async () => {

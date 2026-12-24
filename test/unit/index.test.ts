@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, test } from "bun:test";
 import { validate } from "@maxmilton/test-utils/html";
 import pkg from "../../package.json" with { type: "json" };
@@ -27,9 +29,9 @@ describe("dist files", () => {
   describe.each(distFiles)("%s", (filename, type, minBytes, maxBytes) => {
     const file = Bun.file(`dist/${filename}`);
 
-    test("exists with correct MIME type", () => {
+    test("exists with correct MIME type", async () => {
       expect.assertions(3);
-      expect(file.exists()).resolves.toBeTrue();
+      await expect(file.exists()).resolves.toBeTrue();
       expect(file.size).toBeGreaterThan(0);
       expect(file.type).toBe(type);
     });
@@ -68,9 +70,9 @@ describe("dist files", () => {
 describe("package.json", () => {
   const file = Bun.file("package.json");
 
-  test("exists with correct MIME type", () => {
+  test("exists with correct MIME type", async () => {
     expect.assertions(2);
-    expect(file.exists()).resolves.toBeTrue();
+    await expect(file.exists()).resolves.toBeTrue();
     expect(file.type).toBe("application/json;charset=utf-8");
   });
 

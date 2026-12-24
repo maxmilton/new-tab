@@ -1,5 +1,9 @@
 import "@maxmilton/test-utils/extend";
-import { setupDOM } from "@maxmilton/test-utils/dom";
+import { expect, mock, spyOn } from "bun:test";
+
+// TODO: Remove this temp workaround. Add things from this file to `@maxmilton/test-utils` instead.
+// Used by `debug()` in @maxmilton/test-utils/dom
+global.$console = console;
 
 function asyncReturn<T>(value: T) {
   function call(...args: [...unknown[], (result: T) => void]): void;
@@ -100,16 +104,44 @@ function setupMocks(): void {
   };
 }
 
+/** Resets the DOM and all mocks; test files can share a single window. */
 export async function reset(): Promise<void> {
+  mock.restore();
+
+  // Undefined in test files which use the node environment
   // oxlint-disable-next-line typescript/no-unnecessary-condition
   if (global.happyDOM) {
     await happyDOM.abort();
-    // oxlint-disable-next-line typescript/no-unnecessary-condition
-    window?.close();
+    // Set here because bunfig.toml doesn't support environment options
+    happyDOM.setURL("chrome-extension://cpcibnbdmpmcmnkhoiilpnlaepkepknb/");
+    happyDOM.settings.device.prefersColorScheme = "light";
+    happyDOM.virtualConsolePrinter.clear();
+    document.head.replaceChildren();
+    document.body.replaceChildren();
+    document.adoptedStyleSheets = [];
+    document.onclick = null; // set in src/newtab.ts
+    window.onresize = null; // set in src/components/BookmarkBar.ts
   }
 
-  setupDOM({ url: "chrome-extension://cpcibnbdmpmcmnkhoiilpnlaepkepknb/" });
   setupMocks();
+}
+
+/**
+ * Spies on every console method.
+ *
+ * @returns A function which asserts that none were called (1 assertion).
+ */
+export function consoleSpy(): () => void {
+  const methods = (Object.keys(console) as (keyof Console)[]).filter(
+    (key) => key !== "Console" && typeof console[key] === "function",
+  );
+  const spies = methods.map((method) => spyOn(console, method));
+
+  return /** Check */ () => {
+    const calls = spies.flatMap((spy) => spy.mock.calls);
+    for (const spy of spies) spy.mockRestore();
+    expect(calls).toBeEmpty();
+  };
 }
 
 await reset();

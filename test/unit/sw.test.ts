@@ -1,19 +1,15 @@
+// @vitest-environment node
+
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { performanceSpy } from "@maxmilton/test-utils/spy";
 import type { SyncStorageData } from "#/types.ts";
-import { reset } from "../setup.ts";
+import { consoleSpy, reset } from "../setup.ts";
 
 afterEach(reset);
 
 const MODULE_PATH = Bun.resolveSync("./dist/sw.js", ".");
 
 async function load() {
-  window.close();
-  // @ts-expect-error - service workers have no window
-  global.window = undefined;
-  // @ts-expect-error - service workers have no document
-  global.document = undefined;
-
   // Cache-bust the dynamic import so each test gets a fresh module instance.
   await import(`${MODULE_PATH}?bust=${Bun.nanoseconds()}`);
 }
@@ -115,8 +111,9 @@ function mockSyncGet(remote: SyncStorageData) {
 describe.serial("sw", () => {
   test("does not call any console methods", async () => {
     expect.assertions(1);
+    const check = consoleSpy();
     await load();
-    expect(happyDOM.virtualConsolePrinter.read()).toBeArrayOfSize(0);
+    check();
   });
 
   test("does not call any performance methods", async () => {
@@ -152,10 +149,11 @@ describe.serial("sw", () => {
 
     test("does not call any console methods", async () => {
       expect.assertions(1);
+      const check = consoleSpy();
       using _ = mockThemes();
       const listener = await loadInstall();
       await listener();
-      expect(happyDOM.virtualConsolePrinter.read()).toBeArrayOfSize(0);
+      check();
     });
 
     test("does not call any performance methods", async () => {
@@ -246,9 +244,10 @@ describe.serial("sw", () => {
 
     test("does not call any console methods", async () => {
       expect.assertions(1);
+      const check = consoleSpy();
       const listener = await loadStartup();
       listener();
-      expect(happyDOM.virtualConsolePrinter.read()).toBeArrayOfSize(0);
+      check();
     });
 
     test("does not call any performance methods", async () => {
