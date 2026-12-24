@@ -111,7 +111,7 @@ describe.each(themeNames.filter((t) => t !== "auto").map((t) => [t]))("theme: %s
   const css = themes[theme];
   const ast = compile(css);
 
-  // oxlint-disable-next-line vitest/require-hook
+  // oxlint-disable-next-line bun:test/require-hook
   commonThemeTests(css, ast);
 
   test("does not contain any @media queries", () => {
@@ -131,7 +131,7 @@ describe("theme: auto", () => {
   const css = themes.auto;
   const ast = compile(css);
 
-  // oxlint-disable-next-line vitest/require-hook
+  // oxlint-disable-next-line bun:test/require-hook
   commonThemeTests(css, ast);
 
   test("contains exactly one @media query", () => {

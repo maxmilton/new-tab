@@ -1,4 +1,4 @@
-import pkg from "./package.json" with { type: "jsonc" };
+import pkg from "./package.json" with { type: "json" };
 
 export const MIN_CHROME_VERSION = "152";
 

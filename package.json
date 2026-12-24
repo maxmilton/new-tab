@@ -15,12 +15,11 @@
   "scripts": {
     "build": "NODE_ENV=production bun build.ts",
     "dev": "NODE_ENV=development bun build.ts",
-    "lint": "bun lint:fmt && bun lint:fmt2 && bun lint:css && bun lint:js && bun lint:ts",
-    "lint:css": "stylelint **.css",
-    "lint:fmt": "oxfmt --check",
-    "lint:fmt2": "biome check",
-    "lint:js": "oxlint",
-    "lint:ts": "tsc --noEmit",
+    "lint": "bun lint:fmt && bun lint:css && bun lint:js && bun lint:ts",
+    "lint:css": "stylelint '**/*.css'",
+    "lint:fmt": "bun fmt --check",
+    "lint:js": "bun lint --no-script",
+    "lint:ts": "bun check",
     "test": "bun test --only-failures",
     "test:ci": "bun test --coverage --randomize --rerun-each=10",
     "test:e2e": "playwright test"
@@ -29,20 +28,15 @@
     "stage1": "0.12.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.15",
-    "@maxmilton/oxlint-config": "0.0.22",
+    "@maxmilton/bun-config": "0.0.1",
     "@maxmilton/test-utils": "0.0.18",
     "@playwright/test": "1.66.0",
     "@types/bun": "1.5.0",
     "@types/chrome": "0.3.10",
     "happy-dom": "21.0.4",
     "lightningcss": "1.33.0",
-    "oxfmt": "0.73.0",
-    "oxlint": "1.88.0",
-    "oxlint-tsgolint": "7.0.2004",
     "stylelint": "18.2.0",
     "stylelint-config-standard": "41.1.0",
-    "terser": "5.51.4",
-    "typescript": "7.0.2"
+    "terser": "5.51.4"
   }
 }

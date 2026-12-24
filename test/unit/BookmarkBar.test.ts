@@ -111,11 +111,13 @@ test.serial("preserves root and child order when requests finish out of order", 
   const first = Promise.withResolvers<Node[]>();
   using _ = spyOn(chromeBookmarks, "getChildren").mockImplementation(
     (id: string, callback?: (nodes: Node[]) => void) => {
+      // oxlint-disable-next-line bun:test/no-conditional-in-test
       if (id === "0") {
         const roots = [folder("first", "bookmarks-bar"), folder("second", "bookmarks-bar")];
         callback?.(roots);
         return Promise.resolve(roots);
       }
+      // oxlint-disable-next-line bun:test/no-conditional-in-test
       if (id === "first") return first.promise;
       const second = Promise.resolve([link("c"), link("a")]);
       void (async () => {

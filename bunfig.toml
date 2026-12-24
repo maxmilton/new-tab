@@ -12,7 +12,7 @@ globalStore = true # FIXME: Keep?
 linker = "isolated"
 minimumReleaseAge = 604800 # 7 days
 minimumReleaseAgeExcludes = [
-  "@maxmilton/oxlint-config",
+  "@maxmilton/bun-config",
   "@maxmilton/test-utils",
   "stage1",
 
@@ -29,3 +29,23 @@ hoistPattern = [ # no surprise phantom dependencies
 [test]
 preload = ["./test/setup.ts"]
 root = "./test/unit"
+
+[fmt]
+editorconfig = false
+flavor = "oxfmt"
+ignorePatterns = ["/static/*.html"]
+jsdoc = { lineWrappingStyle = "balance" }
+sortImports = { newlinesBetween = false }
+sortPackageJson = { sortScripts = true }
+experimentalOperatorPosition = "start"
+
+[lint]
+maxWarnings = 20
+reportUnusedDisableDirectives = "error"
+reportUnusedInlineConfigs = "error"
+disableNestedConfig = true
+typeAware = true
+inferGlobals = true # replaces oxlint "env"
+
+[lint.rules]
+# TODO: "json" and "markdown" rules; currently need eslint config.

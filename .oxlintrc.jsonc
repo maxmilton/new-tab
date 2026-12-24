@@ -1,15 +1,9 @@
 {
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/refs/heads/main/npm/oxlint/configuration_schema.json",
   "extends": [
-    "./node_modules/@maxmilton/oxlint-config/recommended.json",
-    "./node_modules/@maxmilton/oxlint-config/stage1.json",
+    "./node_modules/@maxmilton/bun-config/lint/recommended.json",
+    "./node_modules/@maxmilton/bun-config/lint/stage1.json",
   ],
-  "options": {
-    "maxWarnings": 20,
-    "reportUnusedDisableDirectives": "error",
-    "respectEslintDisableDirectives": false,
-    "typeAware": true,
-  },
   "categories": {
     "correctness": "error",
     "suspicious": "warn",
@@ -19,30 +13,23 @@
     "restriction": "error",
     "nursery": "warn",
   },
-  // https://github.com/oxc-project/javascript-globals/blob/main/src/generated/mod.rs#L213
-  "env": {
-    "builtin": true,
-    "es2026": true, // TODO: es2027 once in oxc.
-    "bun": true,
-    "commonjs": false,
-    "browser": true,
-    "webextensions": true,
-  },
   "rules": {
     "eslint/id-length": [
       "error",
       {
         "exceptionPatterns": ["^[A-Z]$"], // type names
-        "exceptions": ["_" /* UserStorageData keys */, "n", "t", "b", "o", "s"],
+        "exceptions": ["_" /* UserStorageData keys */, "n", "t", "b", "o", "s", "i", "x", "y"],
       },
     ],
+    "eslint/sort-imports": "off", // covered by bun fmt
     "typescript/promise-function-async": "off",
-    "typescript/strict-boolean-expressions": "off",
+    "typescript/strict-boolean-expressions": "off", // too pedantic
 
     // TODO: Remove when we can fix all the issues.
     "typescript/no-unsafe-type-assertion": "off",
 
     // TODO: Remove after future oxlint updates.
+    "typescript/non-nullable-type-assertion-style": "off", // buggy
     "typescript/prefer-readonly-parameter-types": "off", // buggy
   },
   "overrides": [
@@ -61,7 +48,7 @@
       },
     },
     {
-      "files": ["apps/*/src/components/**"],
+      "files": ["src/components/**"],
       "rules": {
         "unicorn/filename-case": ["error", { "case": "pascalCase" }],
       },
@@ -90,13 +77,6 @@
       "globals": {
         "$console": "readonly",
         "happyDOM": "readonly",
-      },
-    },
-    {
-      "files": ["test/e2e/**"],
-      "plugins": ["vitest"],
-      "rules": {
-        "vitest/consistent-test-filename": ["error", { "pattern": ".*\\.spec\\.ts$" }],
       },
     },
   ],

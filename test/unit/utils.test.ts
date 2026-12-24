@@ -117,7 +117,7 @@ describe.serial("handleClick", () => {
 
   // XXX: We return false from events rather than call preventDefault() for
   // byte savings, so we can't test this.
-  // oxlint-disable-next-line vitest/no-commented-out-tests
+  // oxlint-disable-next-line bun:test/no-commented-out-tests
   // test('default prevented on event when url does not start with "h"', () => {
   //   expect.assertions(2);
   //   const event = new window.MouseEvent("click");

@@ -92,6 +92,7 @@ describe("Folder", () => {
     let close: (() => void) | undefined;
     // @ts-expect-error - controlled timer
     global.setTimeout = (callback: () => void) => {
+      // oxlint-disable-next-line bun:test/no-conditional-in-test
       if (typeof callback === "function") {
         close = () => {
           callback();
@@ -156,6 +157,7 @@ describe("Folder", () => {
     expect.assertions(1);
     using _ = spyOn(chromeBookmarks, "getChildren").mockImplementation((id: string) =>
       Promise.resolve(
+        // oxlint-disable-next-line bun:test/no-conditional-in-test
         id === "nested"
           ? [{ id: "child", title: "Fetched", url: "https://fetched.example", syncing: false }]
           : [],
