@@ -1,14 +1,8 @@
-import { collect, h, ONCLICK } from "stage1/fast";
-import { compile } from "stage1/macro" with { type: "macro" };
-
-type MenuComponent = HTMLDivElement;
-
-interface Refs {
-  settings: HTMLAnchorElement;
-}
+import { collect, h, ONCLICK } from "stage1";
+import { compile } from "stage1/src/macro.ts" with { type: "macro" };
 
 // https://github.com/tailwindlabs/heroicons/blob/master/optimized/24/outline/menu.svg
-const meta = compile<Refs>(/* html */ `
+const meta = compile(/* html */ `
   <div id=m>
     <svg id=im>
       <path d="M4 6h16M4 12h16M4 18h16" />
@@ -28,11 +22,11 @@ const meta = compile<Refs>(/* html */ `
     </div>
   </div>
 `);
-const view = h<MenuComponent>(meta.html);
+const view = h(meta.html);
 
-export const Menu = (): MenuComponent => {
+export const Menu = (): typeof view => {
   const root = view;
-  const refs = collect(root, meta.d);
+  const refs = collect(root, meta.p);
 
   refs[meta.ref.settings][ONCLICK] = () => chrome.runtime.openOptionsPage();
 

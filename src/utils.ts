@@ -1,4 +1,4 @@
-import { ONCLICK } from "stage1/fast";
+import { ONCLICK } from "stage1";
 import type { UserStorageData } from "./types.ts";
 
 export const chromeBookmarks = chrome.bookmarks;

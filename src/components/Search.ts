@@ -1,17 +1,11 @@
-import { append, collect, h } from "stage1/fast";
-import { compile } from "stage1/macro" with { type: "macro" };
+import { append, collect, h } from "stage1";
+import { compile } from "stage1/src/macro.ts" with { type: "macro" };
 import type { SectionOrderItem } from "#/types.ts";
 import { chromeBookmarks, chromeTabs, DEFAULT_SECTION_ORDER, storage } from "#/utils.ts";
 import { SearchResult, type SearchResultComponent } from "./SearchResult.ts";
 
-type SearchComponent = HTMLDivElement;
-
-interface Refs {
-  search: HTMLInputElement;
-}
-
 // https://github.com/feathericons/feather/blob/master/icons/search.svg
-const meta = compile<Refs>(/* html */ `
+const meta = compile(/* html */ `
   <div id=c>
     <input @search id=s type=search placeholder="Search browser...">
     <svg id=i>
@@ -20,11 +14,11 @@ const meta = compile<Refs>(/* html */ `
     </svg>
   </div>
 `);
-const view = h<SearchComponent>(meta.html);
+const view = h(meta.html);
 
-export const Search = (): SearchComponent => {
+export const Search = (): typeof view => {
   const root = view;
-  const refs = collect(root, meta.d);
+  const refs = collect(root, meta.p);
   const input = refs[meta.ref.search];
   const sections: Partial<Record<SectionOrderItem, SearchResultComponent>> = {};
 

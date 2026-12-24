@@ -1,7 +1,7 @@
 // Theme loader code must run first
 import "./theme.ts";
 
-import { append } from "stage1/fast";
+import { append } from "stage1";
 import { BookmarkBar } from "./components/BookmarkBar.ts";
 import { Menu } from "./components/Menu.ts";
 import { Search } from "./components/Search.ts";

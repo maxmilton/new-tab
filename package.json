@@ -25,7 +25,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "stage1": "0.12.1"
+    "stage1": "github:maxmilton/stage1#344ce816470a3fabb9846396e11f3da84413b7ee"
   },
   "devDependencies": {
     "@maxmilton/bun-config": "0.0.1",

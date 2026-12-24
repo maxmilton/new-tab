@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
-import { ONCLICK } from "stage1/fast";
+import { ONCLICK } from "stage1";
 import { chromeTabs, DEFAULT_SECTION_ORDER, handleClick } from "#/utils.ts";
 
 describe("DEFAULT_SECTION_ORDER", () => {

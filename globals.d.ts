@@ -1,4 +1,4 @@
-import type { ONCLICK } from "stage1/fast";
+import type { ONCLICK } from "stage1";
 
 declare global {
   namespace NodeJS {

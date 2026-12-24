@@ -1,6 +1,6 @@
-import { append, clone, collect, h } from "stage1/fast";
-import { compile } from "stage1/macro" with { type: "macro" };
-import { reconcile } from "stage1/reconcile/non-keyed";
+import { append, clone, collect, h } from "stage1";
+import { reconcile } from "stage1/src/legacy/reconcile/non-keyed.ts";
+import { compile } from "stage1/src/macro.ts" with { type: "macro" };
 import type { SectionOrderItem, SyncStorageData, ThemesData, UserStorageData } from "./types.ts";
 import { DEFAULT_SECTION_ORDER, storage } from "./utils.ts";
 
@@ -67,7 +67,7 @@ const SectionItem = (
   scope: SectionScope,
 ): SectionComponent => {
   const root = clone(sectionView);
-  const refs = collect(root, sectionMeta.d);
+  const refs = collect(root, sectionMeta.p);
 
   refs[sectionMeta.ref.name].data = item;
 
@@ -197,7 +197,7 @@ const view = h<HTMLDivElement>(meta.html);
 
 const Settings = () => {
   const root = view;
-  const refs = collect(root, meta.d);
+  const refs = collect(root, meta.p);
   // const feedback = refs[meta.ref.feedback];
   const theme = refs[meta.ref.theme];
   const bookmarks = refs[meta.ref.bookmarks];

@@ -1,7 +1,7 @@
 // oxlint-disable func-style
 
-import { append, clone, collect, h, ONCLICK } from "stage1/fast";
-import { compile } from "stage1/macro" with { type: "macro" };
+import { append, clone, collect, h, ONCLICK } from "stage1";
+import { compile } from "stage1/src/macro.ts" with { type: "macro" };
 import { chromeTabs, DEFAULT_SECTION_ORDER } from "#/utils.ts";
 import { Link, type LinkComponent, type LinkProps } from "./Link.ts";
 
@@ -35,18 +35,12 @@ const handleTabClick = function (this: OpenTabLink): false {
 };
 
 // oxlint-disable-next-line typescript/no-explicit-any
-export type SearchResultComponent<T = any> = HTMLDivElement & {
+export type SearchResultComponent<T = any> = typeof view & {
   $$update: (newData: T[]) => void;
   $$filter: (text: string) => void;
 };
 
-interface Refs {
-  title: Text;
-  results: HTMLDivElement;
-  more: HTMLButtonElement;
-}
-
-const meta = compile<Refs>(/* html */ `
+const meta = compile(/* html */ `
   <div hidden>
     <h2>@title</h2>
 
@@ -55,13 +49,13 @@ const meta = compile<Refs>(/* html */ `
     <button @more>Show more</button>
   </div>
 `);
-const view = h<SearchResultComponent>(meta.html);
+const view = h(meta.html);
 
 export const SearchResult = <T extends LinkProps & TabItem>(
   sectionName: (typeof DEFAULT_SECTION_ORDER)[number],
 ): SearchResultComponent<T> => {
-  const root = clone<SearchResultComponent<T>>(view);
-  const refs = collect(root, meta.d);
+  const root = clone(view) as SearchResultComponent<T>;
+  const refs = collect(root, meta.p);
   const title = refs[meta.ref.title];
   const results = refs[meta.ref.results];
   const more = refs[meta.ref.more];

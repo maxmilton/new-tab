@@ -1,5 +1,5 @@
-import { append, create, h } from "stage1/fast";
-import { compile } from "stage1/macro" with { type: "macro" };
+import { append, create, h } from "stage1";
+import { compile } from "stage1/src/macro.ts" with { type: "macro" };
 import { chromeBookmarks } from "#/utils.ts";
 import { BookmarkNode, type BookmarkTreeNode, Folder } from "./BookmarkNode.ts";
 
@@ -62,7 +62,7 @@ export const BookmarkBar = (): BookmarkBarComponent => {
           overflowBookmarksFolder.className = "f end";
 
           append(
-            h<SVGElement>(
+            h(
               // https://github.com/feathericons/feather/blob/master/icons/corner-right-down.svg
               compile(/* html */ `
                 <svg id=io>
