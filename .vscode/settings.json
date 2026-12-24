@@ -10,24 +10,24 @@
   "editor.tabSize": 2,
   "git.branchProtection": ["master", "next"],
   "git.detectWorktrees": true,
-  "git.worktreeIncludeFiles": ["node_modules/**"],
-  "js/ts.experimental.useTsgo": true, // TODO: Remove once tsgo is stable
-  "js/ts.tsdk.path": "node_modules/typescript",
-  "js/ts.tsdk.promptToUseWorkspaceVersion": true,
-  "oxc.disableNestedConfig": true,
-  "oxc.enable.oxlint": true,
-  "oxc.enable.oxfmt": true,
-  "oxc.path.node": "bun",
+  "git.worktreeIncludeFiles": [],
+  // "js/ts.experimental.useTsgo": true, // TODO: Remove once tsgo is stable
+  // "js/ts.tsdk.path": "node_modules/typescript",
+  // "js/ts.tsdk.promptToUseWorkspaceVersion": true,
+  // "oxc.disableNestedConfig": true,
+  // "oxc.enable.oxlint": true,
+  // "oxc.enable.oxfmt": true,
+  // "oxc.path.node": "bun",
   "stylelint.enable": true,
 
   "[css]": {
-    "editor.defaultFormatter": "oxc.oxc-vscode"
+    "editor.defaultFormatter": "oven.bun-vscode"
   },
   "[github-actions-workflow]": {
-    "editor.defaultFormatter": "oxc.oxc-vscode"
+    "editor.defaultFormatter": "oven.bun-vscode"
   },
   "[html]": {
-    "editor.defaultFormatter": "oxc.oxc-vscode"
+    "editor.defaultFormatter": "oven.bun-vscode"
   },
   "[javascript]": {
     "editor.codeActionsOnSave": {
@@ -35,25 +35,25 @@
       "source.fixAll.eslint": "never",
       "source.fixAll.oxc": "never"
     },
-    "editor.defaultFormatter": "oxc.oxc-vscode"
+    "editor.defaultFormatter": "oven.bun-vscode"
   },
   "[json]": {
-    "editor.defaultFormatter": "oxc.oxc-vscode"
+    "editor.defaultFormatter": "oven.bun-vscode"
   },
   "[jsonc]": {
-    "editor.defaultFormatter": "oxc.oxc-vscode"
+    "editor.defaultFormatter": "oven.bun-vscode"
   },
   "[markdown]": {
-    "editor.defaultFormatter": "oxc.oxc-vscode",
+    "editor.defaultFormatter": "oven.bun-vscode",
     "editor.unicodeHighlight.ambiguousCharacters": true,
     "editor.unicodeHighlight.invisibleCharacters": true,
     "files.trimTrailingWhitespace": false
   },
   "[tailwindcss]": {
-    "editor.defaultFormatter": "oxc.oxc-vscode"
+    "editor.defaultFormatter": "oven.bun-vscode"
   },
   "[toml]": {
-    "editor.defaultFormatter": "oxc.oxc-vscode"
+    "editor.defaultFormatter": "oven.bun-vscode"
   },
   "[typescript]": {
     "editor.codeActionsOnSave": {
@@ -61,9 +61,9 @@
       "source.fixAll.eslint": "never",
       "source.fixAll.oxc": "never"
     },
-    "editor.defaultFormatter": "oxc.oxc-vscode"
+    "editor.defaultFormatter": "oven.bun-vscode"
   },
   "[yaml]": {
-    "editor.defaultFormatter": "oxc.oxc-vscode"
+    "editor.defaultFormatter": "oven.bun-vscode"
   }
 }

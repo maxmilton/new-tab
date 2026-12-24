@@ -1,16 +1,19 @@
 {
   "recommendations": [
     "bierner.comment-tagged-templates",
-    "biomejs.biome",
-    "dbaeumer.vscode-eslint",
     "ms-playwright.playwright",
     "oven.bun-vscode",
-    "oxc.oxc-vscode",
     "stylelint.vscode-stylelint",
     "tekumara.typos-vscode",
-    "typescriptteam.native-preview",
     "yoavbls.pretty-ts-errors",
     "zizmor.zizmor-vscode"
   ],
-  "unwantedRecommendations": ["dprint.dprint", "esbenp.prettier-vscode", "prettier.prettier-vscode"]
+  "unwantedRecommendations": [
+    "biomejs.biome",
+    "dbaeumer.vscode-eslint",
+    "dprint.dprint",
+    "esbenp.prettier-vscode",
+    "oxc.oxc-vscode",
+    "prettier.prettier-vscode"
+  ]
 }
