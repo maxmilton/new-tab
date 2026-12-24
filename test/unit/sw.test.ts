@@ -295,6 +295,37 @@ describe.serial("sw", () => {
       expect(storage.state).toEqual({ b: false, n: "dark", s: true });
     });
 
-    // TODO: Test a differing remote theme after sw.ts preloads CSS from remote n.
+    test("clears settings missing from remote when theme name matches", async () => {
+      expect.assertions(1);
+      using storage = fakeLocalStorage({ n: "dark", b: true, o: [], s: true });
+      using _ = mockSyncGet({ data: { n: "dark" }, ts: 1 });
+      const listener = await loadStartup();
+      listener();
+      expect(storage.state).toEqual({ n: "dark", s: true });
+    });
+
+    test("stores CSS of the remote theme when its name differs from local", async () => {
+      expect.assertions(2);
+      using themes = mockThemes({ auto: "CSS_AUTO", dark: "CSS_DARK", light: "CSS_LIGHT" });
+      using storage = fakeLocalStorage({ n: "dark", s: true, t: "CSS_DARK" });
+      using _ = mockSyncGet({ data: { n: "light" }, ts: 1 });
+      const listener = await loadStartup();
+      listener();
+      await Bun.sleep(0); // wait for themes.json
+      expect(themes).toHaveBeenCalledTimes(1);
+      expect(storage.state).toEqual({ n: "light", s: true, t: "CSS_LIGHT" });
+    });
+
+    test("restores the default theme when remote has no theme name", async () => {
+      expect.assertions(2);
+      using themes = mockThemes({ auto: "CSS_AUTO", dark: "CSS_DARK" });
+      using storage = fakeLocalStorage({ n: "dark", s: true, t: "CSS_DARK" });
+      using _ = mockSyncGet({ data: {}, ts: 1 });
+      const listener = await loadStartup();
+      listener();
+      await Bun.sleep(0); // wait for themes.json
+      expect(themes).toHaveBeenCalledTimes(1);
+      expect(storage.state).toEqual({ s: true, t: "CSS_AUTO" });
+    });
   });
 });

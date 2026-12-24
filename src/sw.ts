@@ -51,20 +51,23 @@ chrome.runtime.onStartup.addListener(() => {
     // Only when sync is enabled
     if (!settings.s) return;
 
-    chrome.storage.sync.get<SyncStorageData>((remote) => {
-      if (remote.data) {
-        if (remote.data.n === settings.n) {
-          void chrome.storage.local.set(remote.data);
-        } else {
-          void fetch("themes.json")
-            .then((res) => res.json() as Promise<ThemesData>)
-            .then((themes) => {
-              void chrome.storage.local.set({
-                t: themes[settings.n ?? "auto"],
-                ...remote.data,
-              });
-            });
-        }
+    chrome.storage.sync.get<SyncStorageData>(({ data }) => {
+      if (!data) return;
+
+      // Settings with default values are not stored, so clear any the remote lacks
+      void chrome.storage.local.remove(
+        (["n", "b", "o"] as const).filter((key) => data[key] === undefined),
+      );
+
+      if (data.n === settings.n) {
+        void chrome.storage.local.set(data);
+      } else {
+        void fetch("themes.json")
+          .then((res) => res.json() as Promise<ThemesData>)
+          .then((themes) => {
+            // Only the theme name is synced; its CSS always comes from themes.json
+            void chrome.storage.local.set({ ...data, t: themes[data.n ?? "auto"] });
+          });
       }
     });
   });
