@@ -30,7 +30,7 @@
   "devDependencies": {
     "@maxmilton/bun-config": "0.0.1",
     "@maxmilton/test-utils": "0.0.18",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@types/bun": "1.5.0",
     "@types/chrome": "0.3.10",
     "happy-dom": "21.0.4",
