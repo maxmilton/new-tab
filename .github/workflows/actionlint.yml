@@ -30,8 +30,8 @@ jobs:
       - name: Install ShellCheck
         env:
           # renovate: depName=koalaman/shellcheck
-          SHELLCHECK_VERSION: v0.11.0
-          SHELLCHECK_SHA256: 8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
+          SHELLCHECK_VERSION: v0.12.0
+          SHELLCHECK_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
         run: |
           tool_dir="$RUNNER_TEMP/shellcheck"
           mkdir -p "$tool_dir"
